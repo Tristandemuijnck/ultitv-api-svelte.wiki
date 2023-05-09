@@ -1,1 +1,155 @@
-Bouwen page
+# Rebuild
+Nu ik de basis van de API heb gemaakt in Express en mijn eigen repository is het tijd om de API te rebuilden met Svelte. Dit zorgt ervoor dat mijn versie van de API makkelijk kan worden geimplementeerd in de [UltiTV API Repository](https://github.com/fdnd-agency/ultitv/tree/api).
+
+## Start en onderzoek
+Ik ben begonnen met het clonen van de repository. Vervolgens heb ik gekeken naar de files van de al bestaande versie van de API, waar ik er al gauw achter kwam dat beide projecten veel op elkaar lijken wat betreft code opzet. Ik ga mijn queries schrijven in de V2 map van de API om er voor te zorgen dat de huidige API blijft werken. Het testen zal dan ook lokaal gebeuren totdat de API klaar is voor gebruik.
+
+![image](https://user-images.githubusercontent.com/43402897/235310096-07b8bff8-7340-4977-becd-14fa6dee26bb.png)
+
+## Basic Queries
+Als eerst ben ik aan de slag gegaan met het [maken van eenvoudige queries](https://github.com/fdnd-agency/ultitv/commit/76fa0bd3ad50ce8363566c9cc0dfae030bf5d111). Dit houdt in dat ik alle informatie kan ophalen per hygraph model.
+
+![image](https://user-images.githubusercontent.com/43402897/235310182-84874bc7-32e1-4f06-ae1e-1358b63edcd2.png)
+
+Het was niet nodig om deze queries aan te passen, omdat ik bij zowel Express als Svelte gebruik maak van GraphQL queries en de bijbehorende package "graphql-request".
+
+Hieronder volgt een voorbeeld van de file layout in **Express**.
+
+```javascript
+export async function getPlayers(req) {
+
+    const name = req.query.name || ""
+
+    // GraphQL Query
+    const query = gql`
+        {
+            players(where: {name_contains: "${name}"}) {
+                id
+                name
+                jerseyNumber
+                gender
+                team {
+                    name
+                }
+                height
+                pronounced
+                pronouns
+                facts {
+                    question{
+                        title
+                    }
+                    answer
+                }
+            }
+        }
+    `
+
+    // GraphQL Request
+    const data = await client.request(query)
+    return data
+}
+```
+
+Vervolgens is dit een voorbeeld van dezelfde code in **Svelte**. Het verschil hierbij is het opsplitsen van functies voor het requesten van data.
+
+```javascript
+export async function GET() {
+    const query = queryGetPlayers()
+    const data = await hygraphOnSteroids.request(query)
+    return new Response(JSON.stringify(data), responseInit)
+}
+
+function queryGetPlayers(){
+    return gql`
+    query getPlayers{
+        players {
+            id
+            name
+            jerseyNumber
+            gender
+            team {
+                name
+            }
+            height
+            pronounced
+            pronouns
+            facts {
+                question{
+                    title
+                }
+                answer
+            }
+        }
+    }
+`
+}
+```
+
+## Filtering queries
+Nu ik de basic queries heb overgezet kan ik beginnen aan het maken van [queries op basis van user input](https://github.com/fdnd-agency/ultitv/commit/a3cca30dfa3f67564c71afc33ccf2f4e0c112b0d).
+
+### First
+Ten eerste voeg ik een optie toe om het eerste aantal resultaten op te halen van de gewenste model. Bijvoorbeeld de eerste speler uit het spelers object. Dit doe ik door in de url te zoeken naar de "first" parameter. Als de first parameter niet wordt meegegeven met de url default de waarde van first naar 5. 
+```javascript
+const first = Number(url.searchParams.get('first') ?? 5)
+```
+
+### Skip
+Ten tweede komt er de optie bij om een aantal resultaten over te slaan. Bijvoorbeeld de eerste twee spelers uit het spelers object. Dit zorgt ervoor dat de derde speler dan wordt weergegeven. Dit is mogelijk met de "skip" parameter. Als de parameter niet wordt meegegeven default deze naar 0.
+```javascript
+const skip = Number(url.searchParams.get('skip') ?? 0)
+```
+
+### ID
+Ten slotte komt er de optie bij om op basis van ID resultaten weer te geven. Bijvoorbeeld een speler met een specifieke ID. Dit zorgt ervoor dat enkel de speler met de meegestuurde ID wordt weergegeven. Dit is mogelijk door het gebruik van `where: { id: $id })` in de GraphQL query.
+```javascript
+players(first: $first, skip: $skip, where: { id: $id }){
+```
+
+Vervolgens worden de variabelen meegestuurd met de request, waarna deze in de query wordt gebruikt. 
+```javascript
+// export async function GET()
+const data = await hygraphOnSteroids.request(query, { first, skip, id })
+
+// function queryGetPlayers
+return gql`
+    query getPlayers($first: Int, $skip: Int, $id: ID){
+        players(first: $first, skip: $skip, where: { id: $id }){
+...
+}
+```
+
+## Docs
+Nu ik tevreden ben met de response kant van de API ga ik aan de slag met het schrijven van documentatie voor de API. Ik doe dit op dezelfde manier als de documentatie voor de v1 versie van de API. 
+
+### Layout reset
+Ik maak de documentatie binnen de v2 route in docs (/docs/v2). Als ik nu mijn eigen navigatie linkjes wil plaatsen krijg ik een dubbel navigatie component. Dit kan ik oplossen door de layout van routes folder te gebruiken. Het overwriten van een layout kan met de volgende file name `+layout@.svelte`. Hier is `@` de naam van de route layout die je wilt gebruiken (In dit geval dus de layout van de route folder oftewel de root).
+
+Vervolgens kan ik de data van het Documentation component aanpassen naar de gewenste links.
+```javascript
+<script>
+	import { Documentation} from '@fdnd/components';
+
+	const data = {
+		Players: {
+			GET: '/docs/v2/players#get'
+		},
+		Teams: {
+			GET: '/docs/v2/teams#get'
+		},
+		Questions: {
+			GET: '/docs/v2/questions#get'
+		},
+		Games: {
+			GET: '/docs/v2/games#get'
+		},
+		Stats: {
+			GET: '/docs/v2/stats#get'
+		}
+	};
+</script>
+
+<Documentation {data}>
+	<slot />
+</Documentation>
+```   
