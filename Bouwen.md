@@ -153,3 +153,17 @@ Vervolgens kan ik de data van het Documentation component aanpassen naar de gewe
 	<slot />
 </Documentation>
 ```   
+
+## POST
+Het is belangrijk dat er de mogelijkheid is binnen de API om POST requests te doen. Ik heb ervoor gekozen om voor 4 endpoints een POST te maken.
+
+* Players
+    * POST voor het toevoegen van nieuwe spelers, gekoppeld aan een team.
+* Teams
+    * POST voor het toevoegen van nieuwe teams.
+* Questions
+    * POST voor het toevoegen van nieuwe questions.
+* Facts
+    * POST voor het toevoegen van nieuwe facts, gekoppeld aan een question en speler.
+
+
