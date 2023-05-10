@@ -288,3 +288,68 @@ const publication = gql`
         }
     `
 ```
+
+## POST execution
+Het uitvoeren van een POST request gaat als volgt. Als eerst wordt er gechecked of alle data in requestData de juiste types heeft. 
+
+```javascript
+// Check request data
+if (!requestData.name || typeof requestData.name !== 'string') {
+    errors.push({ field: 'name', message: 'name should exist and have a string value' })
+}
+
+if (!requestData.jerseyNumber || typeof requestData.jerseyNumber !== 'number') {
+    errors.push({ field: 'jerseyNumber', message: 'jerseyNumber should exist and have a number value' })
+}
+```
+
+Als hier een error aanwezig is wordt deze in de errors array gezet en wordt de function gereturned met status code 400. 
+
+```javascript
+if (errors.length > 0){
+        return new Response(
+            JSON.stringify({
+                errors: errors,
+            }),
+            { status: 400 }
+        )
+    }
+```
+
+Ten tweede wordt de mutation uitgevoerd met een request naar de endpoint binnen Hygraph met write rechten. Hier wordt de mutation query samen met de requestData meegestuurd. 
+
+```javascript
+const data = await hygraph
+        .request(mutation, {...requestData})
+...
+```
+Vervolgens wordt de publication mutation uitgevoerd. Hier wordt de publication mutation query samen met de id van de net aangemaakte (in dit geval) speler meegestuurd en worden enige errors opgevangen en in de errors array gezet.
+
+```javascript
+...
+.then((data) => {
+            return (
+                // Execute publication
+                hygraph.request(publication, { id: data.createPlayer.id ?? null })
+                // Catch error if publication fails
+                .catch((error) => {
+                    errors.push({ field: 'HyGraph', message: error})
+                })
+            )
+        })
+        // Catch error if mutation fails
+        .catch((error) => {
+            errors.push({ field: 'HyGraph', message: error})
+        })
+```
+
+Ten slotte wordt er een Response teruggestuurd als alles goed is verlopen. 
+
+```javascript
+return new Response(
+        JSON.stringify({
+            data: data && data.publishPlayer,
+        }),
+        responseInit
+    )
+```
