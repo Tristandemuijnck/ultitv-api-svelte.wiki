@@ -223,3 +223,32 @@ const mutation = gql`
         }
     `
 ```
+
+### Facts
+De moeilijkste mutation was het toevoegen van facts aan een player. Hier moest een verbinding komen met questions en er moest een verbinding komen met een reference. De verbinding met questions is op dezelfde manier gedaan als teams hierboven, maar de verbinding met een reference was iets lastiger. Voor de reference zijn 2 types mogelijk, Player & Team. Dit zorgt ervoor dat er facts kunnen worden toegevoegd op zowel een player als een team. Ik heb er voor nu voor gekozen om alleen player facts toe te kunnen voegen. Uitbreiding naar player EN team is voor een verdere fase binnen dit project. 
+
+```javascript
+const mutation = gql`
+        mutation createFact($answer: String!, $question: ID!, $reference: ID){
+            createFact(
+                data: {
+                    answer: $answer,
+                    question: {
+                        connect: {
+                            id: $question
+                        }
+                    },
+                    reference: {
+                        connect: {
+                            Player: {
+                                id: $reference
+                            }
+                        }
+                    }
+                }
+            ){
+                id
+            }
+        }
+    `
+``` 
