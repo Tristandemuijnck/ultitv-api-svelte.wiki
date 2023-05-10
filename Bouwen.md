@@ -166,4 +166,60 @@ Het is belangrijk dat er de mogelijkheid is binnen de API om POST requests te do
 * Facts
     * POST voor het toevoegen van nieuwe facts, gekoppeld aan een question en speler.
 
+Om te beginnen met de POST queries heb ik de data uit de request nodig. Dit doe ik door de request parameter mee te geven aan de POST function. Vervolgens zet ik deze data in de variabele requestData. 
 
+```javascript
+export async function POST({ request }) {
+    const requestData = await request.json()
+```
+
+### Team
+Daarna ga ik aan de slag met de mutation queries. Deze variëren in moelijkheid. Een voorbeeld van een simpele mutation query, is de query voor het toevoegen van een team.
+
+```javascript
+const mutation = gql`
+        mutation createTeam($name: String!, $country: String!, $seeding: Int!, $iso2: String, $iso3: String, $olympicCode: String){
+            createTeam(
+                data: {
+                    name: $name
+                    country: $country
+                    seeding: $seeding
+                    iso2: $iso2
+                    iso3: $iso3
+                    olympicCode: $olympicCode
+                }
+            ){
+                id
+            }
+        }
+    `
+``` 
+
+Ik begin met het toewijzen van types aan de verschillende variables. Vervolgens zet ik de variables bij de juiste fields in het data object. Als response krijg ik de id van het nieuwe team terug.
+
+### Players
+De moeilijkheidsgraad gaat omhoog als het om de players POST gaat. Hier moet een speler gekoppeld worden aan een bestaand team. Dit heb ik gedaan met `connect`. Dit zorgt ervoor dat ik een player kan koppelen aan een team gebaseerd op de team id. Als er een nieuwe team gemaakt moet worden kan dit met `create` in plaats van `connect`.
+
+```javascript
+const mutation = gql`
+        mutation createPlayer($name: String!, $jerseyNumber: Int!, $gender: Gender, $height: Int, $pronounced: String, $pronouns: String, $team: ID!){
+            createPlayer(
+                data: {
+                    name: $name
+                    jerseyNumber: $jerseyNumber
+                    height: $height
+                    pronounced: $pronounced
+                    pronouns: $pronouns
+                    gender: $gender
+                    team: {
+                        connect: {
+                            id: $team
+                        }
+                    }
+                }
+            ){
+                id
+            }
+        }
+    `
+```
