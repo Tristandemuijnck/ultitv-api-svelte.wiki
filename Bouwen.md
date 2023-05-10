@@ -252,3 +252,39 @@ const mutation = gql`
         }
     `
 ``` 
+
+## Publication
+Om de nieuw aangemaakt POSTS beschikbaar te maken als GET data moeten de nieuwe POSTS een PUBLISHED status krijgen binnen Hygraph. Hier is ook een mutation voor in de vorm van `publish<naam van model>`. Ook is het mogelijk om alle andere models waar de nieuwe POST mee is verbonden te publishen. Dit kan met de `publishMany<naam van model>Connection` mutation.
+
+### Simpele publication mutation
+Een voorbeeld van een simpele publication mutation is de publication voor nieuwe teams.
+
+```javascript
+const publication = gql`
+        mutation publishTeam($id: ID!){
+            publishTeam(where: { id: $id }, to: PUBLISHED){
+                id
+            }
+        }
+    `
+```
+
+### Double layered publication mutation
+Een voorbeeld van een double layered publication mutation is de publication van players. Hier moet zowel de player zelf, als het team waar de speler aan is gekoppeld gepubliceerd worden. 
+
+```javascript
+const publication = gql`
+        mutation publishPlayer($id: ID!){
+            publishPlayer(where: { id: $id }, to: PUBLISHED){
+                id
+            }
+            publishManyTeamsConnection(to: PUBLISHED){
+                edges{
+                    node{
+                        id
+                    }
+                }
+            }
+        }
+    `
+```
